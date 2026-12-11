@@ -1,0 +1,21 @@
+{
+  "updated": "2026-12-11",
+  "scenarios": [
+    {
+      "id": "gray-city-life",
+      "title": "회색 도시의 하루살이",
+      "author": "인생 게임 워크샵",
+      "version": "1.0.0",
+      "description": "뒷골목에서 태어나 해결사를 꿈꾸는 하루살이 인생. 아카데미에 갈까, 바로 현장에 뛰어들까? 기본 예제 시나리오입니다.",
+      "tags": [
+        "예제",
+        "해결사",
+        "뒷골목"
+      ],
+      "tiles": 35,
+      "combats": 4,
+      "titles": 4,
+      "file": "workshop/scenarios/gray-city-life.json"
+    }
+  ]
+}

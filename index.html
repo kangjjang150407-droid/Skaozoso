@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인생 게임 워크샵 — Limbus Company 비공식 팬게임</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="fan-banner">⚠ 이 게임은 <b>Limbus Company(림버스 컴퍼니)의 비공식 팬게임</b>입니다. Project Moon 과 관련이 없으며, 모든 기능은 무료·비영리입니다.</div>
+
+<!-- 메뉴 -->
+<section id="screen-menu" class="screen">
+  <div class="menu">
+    <h1>인생 게임 <span>워크샵</span></h1>
+    <p class="subtitle">Limbus Company 비공식 팬게임 · 시나리오를 만들고, 공유하고, 살아보세요</p>
+    <p id="menu-profile" class="muted"></p>
+    <div class="menu-buttons">
+      <button class="big" data-nav="setup"><span class="key">1</span> 🎲 플레이</button>
+      <button class="big" data-nav="workshop"><span class="key">2</span> 🛠 워크샵 (무료)</button>
+      <button class="big" data-nav="editor"><span class="key">3</span> ✏ 시나리오 만들기</button>
+      <button class="big" data-nav="titles"><span class="key">4</span> 🎖 칭호</button>
+      <button class="big" data-nav="help"><span class="key">5</span> ❔ 하는 법</button>
+    </div>
+  </div>
+</section>
+
+<!-- 게임 준비 -->
+<section id="screen-setup" class="screen">
+  <header class="bar-top"><button class="btn" data-nav="menu">← 메뉴</button><h2>게임 준비</h2></header>
+  <h3>1. 시나리오 고르기</h3>
+  <div id="setup-scenarios" class="grid"></div>
+  <h3>2. 나의 캐릭터</h3>
+  <div id="setup-players"></div>
+  <div class="start-row"><button id="start-game" class="big primary">▶ 인생 시작</button></div>
+</section>
+
+<!-- 게임 -->
+<section id="screen-game" class="screen">
+  <header class="bar-top">
+    <button id="quit-game" class="btn">✕ 그만하기</button>
+    <h2 id="game-title"></h2>
+    <button id="speed-toggle" class="btn"></button>
+  </header>
+  <div class="game-layout">
+    <div id="board" class="board-wrap"></div>
+    <aside class="side">
+      <div id="players"></div>
+      <div id="log" class="log"></div>
+    </aside>
+  </div>
+  <div class="actionbar">
+    <div id="turn-info"></div>
+    <div id="wheel" class="wheel">?</div>
+    <button id="spin-btn" class="big primary" disabled>🎡 룰렛 돌리기 <small>(스페이스)</small></button>
+  </div>
+</section>
+
+<!-- 결과 -->
+<section id="screen-result" class="screen">
+  <header class="bar-top"><button class="btn" data-nav="menu">← 메뉴</button><h2>인생 결산</h2><button class="btn" data-nav="setup">다시 하기</button></header>
+  <div id="result-list"></div>
+</section>
+
+<!-- 워크샵 -->
+<section id="screen-workshop" class="screen">
+  <header class="bar-top"><button class="btn" data-nav="menu">← 메뉴</button><h2>워크샵 — 모든 시나리오 무료</h2></header>
+  <div class="ws-cols">
+    <div>
+      <h3>커뮤니티 시나리오</h3>
+      <input id="ws-search" placeholder="🔍 제목·작성자·태그 검색">
+      <div id="ws-community"></div>
+    </div>
+    <div>
+      <h3>내 라이브러리</h3>
+      <div id="ws-local"></div>
+      <h3>가져오기</h3>
+      <label class="btn">📁 파일로 가져오기 <input id="ws-file" type="file" accept=".json,application/json" hidden></label>
+      <div class="row"><input id="ws-url" placeholder="시나리오 JSON 주소(URL)"><button id="ws-url-btn" class="btn">가져오기</button></div>
+      <h3>업로드하려면?</h3>
+      <p class="muted">'시나리오 만들기'에서 작성 → <b>워크샵에 업로드</b> 버튼. GitHub 에서 풀 리퀘스트가 만들어지고, 자동 검사를 통과해 병합되면 모두의 커뮤니티 목록에 올라갑니다. 비용은 전혀 없습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 에디터 -->
+<section id="screen-editor" class="screen">
+  <header class="bar-top"><button class="btn" data-nav="menu">← 메뉴</button><h2>시나리오 만들기</h2></header>
+  <div class="ed-toolbar">
+    <button id="ed-new" class="btn">새로 만들기</button>
+    <label class="btn">파일 열기 <input id="ed-load" type="file" accept=".json" hidden></label>
+    <button id="ed-format" class="btn">정렬</button>
+    <span class="sep"></span>
+    추가: <button class="btn small" data-insert="tile">칸</button><button class="btn small" data-insert="event">이벤트</button><button class="btn small" data-insert="enemy">적</button><button class="btn small" data-insert="skill">스킬</button><button class="btn small" data-insert="career">직업</button><button class="btn small" data-insert="ending">엔딩</button><button class="btn small" data-insert="title">칭호</button>
+    <span class="sep"></span>
+    <button id="ed-test" class="btn primary">▶ 테스트 플레이</button>
+    <button id="ed-save" class="btn">💾 내 라이브러리에 저장</button>
+    <button id="ed-export" class="btn">⬇ 파일로 내보내기</button>
+    <button id="ed-upload" class="btn primary">☁ 워크샵에 업로드</button>
+  </div>
+  <div class="ed-layout">
+    <textarea id="ed-json" spellcheck="false"></textarea>
+    <div class="ed-right">
+      <div id="ed-status"></div>
+      <h4>보드 미리보기</h4>
+      <div id="ed-board" class="board-wrap small"></div>
+      <p class="muted">작성법은 <a href="docs/SCENARIO_FORMAT.md" target="_blank">시나리오 포맷 문서</a>를 참고하세요. 초안은 자동 저장됩니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 칭호 -->
+<section id="screen-titles" class="screen">
+  <header class="bar-top"><button class="btn" data-nav="menu">← 메뉴</button><h2>칭호</h2></header>
+  <p id="titles-summary" class="muted"></p>
+  <div id="titles-list" class="grid"></div>
+</section>
+
+<!-- 도움말 -->
+<section id="screen-help" class="screen">
+  <header class="bar-top"><button class="btn" data-nav="menu">← 메뉴</button><h2>하는 법</h2></header>
+  <div class="help">
+    <h3>조작 — 마우스 클릭만으로도, 키보드만으로도</h3>
+    <ul>
+      <li><kbd>스페이스</kbd> / <kbd>엔터</kbd> : 룰렛 돌리기 · 확인 · 전투 개시</li>
+      <li><kbd>1</kbd>~<kbd>9</kbd> : 선택지 / 스킬 고르기</li>
+      <li><kbd>A</kbd> : 전투에서 자동 선택 (승률이 가장 높은 스킬을 골라줌)</li>
+      <li><kbd>Tab</kbd> : 전투에서 다음 속도 주사위로</li>
+      <li>우측 상단 <b>⏩ 빠르게</b> : 연출 속도 올리기</li>
+    </ul>
+    <h3>인생 게임</h3>
+    <p>혼자서 한 사람의 인생을 살아가는 1인용 게임입니다. 룰렛을 돌려 칸을 이동합니다. 💼 직업 칸에서 반드시 멈추고, 💰 월급날은 지나가기만 해도 월급을 받습니다. 🔀 갈림길에선 길을 고르세요. 🏁 은퇴 칸에 도착하면 재산과 엔딩으로 점수와 <b>S~D 등급</b>을 매기고, 조건을 채운 칭호를 줍니다. 결과 화면에서 <b>인생 카드</b>를 이미지로 저장할 수 있어요.</p>
+    <h3>코인 합 전투 (림버스 컴퍼니식)</h3>
+    <ul>
+      <li>스킬 위력 = <b>기본 위력 + 앞면 코인 수 × 코인 위력</b>. 코인 앞면 확률 = 50% + 정신력%.</li>
+      <li>서로를 노린 공격끼리는 <b>합</b>! 위력이 낮은 쪽은 코인을 1개 잃고, 한쪽 코인이 없어질 때까지 반복합니다.</li>
+      <li>합에서 이기면 남은 코인으로 공격. 코인마다 위력이 쌓이며 피해를 줍니다.</li>
+      <li>⚡속도가 더 빠른 주사위는 적의 공격을 끌어와 합을 강제할 수 있습니다.</li>
+      <li>🛡 수비는 피해를 흡수, 💨 회피는 위력이 더 높으면 공격을 무효화합니다.</li>
+      <li>합 승리·처치로 정신력이 오르고, 합 패배로 떨어집니다. 정신력이 바닥나면 <b>패닉</b>(한 턴 행동 불가).</li>
+      <li>적 카드에 적의 의도(쓸 스킬)가 표시되고, 스킬 칸에 <b>합 승률</b>이 미리 보입니다.</li>
+    </ul>
+    <h3>안내</h3>
+    <p>이 게임은 Limbus Company 의 <b>비공식 팬게임</b>이며 Project Moon 과 제휴·승인 관계가 없습니다. 원작 관련 권리는 Project Moon 에 있습니다. 시나리오 제작자는 Project Moon 의 2차 창작 가이드라인을 지켜 주세요. 판매·유료화는 하지 않습니다.</p>
+  </div>
+</section>
+
+<!-- 모달 / 전투 -->
+<div id="modal" class="overlay"></div>
+<div id="combat" class="overlay combat">
+  <div class="combat-box">
+    <div class="combat-head"><b>⚔ 전투</b> <span id="combat-round"></span></div>
+    <div id="combat-enemies" class="units"></div>
+    <div id="combat-allies" class="units"></div>
+    <div id="combat-skills"></div>
+    <div class="combat-actions">
+      <button id="combat-auto" class="btn">🤖 자동 선택 <small>(A)</small></button>
+      <button id="combat-go" class="big primary">⚔ 전투 개시 <small>(스페이스)</small></button>
+    </div>
+    <div id="combat-log" class="log"></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<footer>Limbus Company 비공식 팬게임 · 비영리/무료 · Limbus Company © Project Moon</footer>
+
+<script src="js/config.js"></script>
+<script src="js/scenario.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/titles.js"></script>
+<script src="js/lifecard.js"></script>
+<script src="js/builtin.js"></script>
+<script src="js/workshop.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
