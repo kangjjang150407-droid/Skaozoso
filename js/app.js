@@ -74,7 +74,7 @@
           h("button", { class: "btn", onclick: async (e) => {
             e.target.disabled = true;
             try { const s = await LG.Workshop.fetchScenario(it.file); LG.Workshop.install(s, "워크샵"); UI.toast(`"${s.title}" 구독 완료 (무료)`); workshop(); }
-            catch (err) { alert(err.message); e.target.disabled = false; }
+            catch (err) { LG.Platform.alert("구독 실패", err.message); e.target.disabled = false; }
           } }, installed ? "업데이트" : "구독 (무료)")));
       }
     } catch (e) {
@@ -96,7 +96,7 @@
           h("button", { class: "btn", onclick: () => setup(s.id) }, "플레이"),
           h("button", { class: "btn", onclick: () => editor(s) }, "편집"),
           h("button", { class: "btn", onclick: () => LG.Workshop.downloadJSON(s) }, "내보내기"),
-          h("button", { class: "btn danger", onclick: () => { if (confirm(`"${s.title}" 을(를) 삭제할까요?`)) { LG.Library.remove(s.id); renderLocal(); } } }, "삭제"))));
+          h("button", { class: "btn danger", onclick: async () => { if (await LG.Platform.confirm("삭제", `"${s.title}" 을(를) 삭제할까요?`)) { LG.Library.remove(s.id); renderLocal(); } } }, "삭제"))));
     }
   }
 
@@ -104,7 +104,7 @@
     const r = new FileReader();
     r.onload = () => {
       try { const s = JSON.parse(r.result); LG.Workshop.install(s, "가져옴"); UI.toast(`"${s.title}" 가져오기 완료`); renderLocal(); }
-      catch (e) { alert("가져오기 실패: " + e.message); }
+      catch (e) { LG.Platform.alert("가져오기 실패", e.message); }
     };
     r.readAsText(file);
   }
@@ -139,7 +139,7 @@
 
   function edInsert(kind) {
     const s = edParse();
-    if (s.__error) return alert("먼저 JSON 오류를 고쳐 주세요.");
+    if (s.__error) return LG.Platform.alert("JSON 오류", "먼저 JSON 오류를 고쳐 주세요.");
     const keyMap = { skill: "skills", career: "careers", enemy: "enemies", event: "events", tile: "board", ending: "endings", title: "titles" };
     const key = keyMap[kind];
     s[key] = s[key] || [];
@@ -187,16 +187,16 @@
     const url = $("#ws-url").value.trim();
     if (!url) return;
     try { const s = await LG.Workshop.fetchScenario(url); LG.Workshop.install(s, "URL"); UI.toast(`"${s.title}" 가져오기 완료`); renderLocal(); }
-    catch (e) { alert("가져오기 실패: " + e.message); }
+    catch (e) { LG.Platform.alert("가져오기 실패", e.message); }
   };
   $("#ed-json").oninput = () => { clearTimeout(edTimer); edTimer = setTimeout(edCheck, 400); };
   document.querySelectorAll("[data-insert]").forEach((b) => (b.onclick = () => edInsert(b.dataset.insert)));
-  $("#ed-new").onclick = () => { if (confirm("새 시나리오로 시작할까요? (현재 내용은 사라집니다)")) { $("#ed-json").value = JSON.stringify(LG.Scenario.emptyScenario(), null, 2); edCheck(); } };
+  $("#ed-new").onclick = async () => { if (await LG.Platform.confirm("새로 만들기", "새 시나리오로 시작할까요? (현재 내용은 사라집니다)")) { $("#ed-json").value = JSON.stringify(LG.Scenario.emptyScenario(), null, 2); edCheck(); } };
   $("#ed-format").onclick = () => { const s = edParse(); if (!s.__error) { $("#ed-json").value = JSON.stringify(s, null, 2); edCheck(); } };
   $("#ed-save").onclick = () => { const s = edCheck(); if (s) { LG.Library.put(s, "내가 만듦"); UI.toast("내 라이브러리에 저장됨"); } };
   $("#ed-test").onclick = () => { const s = edCheck(); if (s) UI.startGame(s, { name: "테스터", title: "제작자" }); };
   $("#ed-export").onclick = () => { const s = edCheck(); if (s) LG.Workshop.downloadJSON(s); };
-  $("#ed-upload").onclick = () => { const s = edCheck(); if (s && confirm("워크샵에 업로드할까요?\n\nGitHub 페이지가 열리면 'Propose new file' → 'Create pull request' 를 누르세요. 자동 검사를 통과하면 모두에게 무료로 공개됩니다.")) LG.Workshop.upload(s); };
+  $("#ed-upload").onclick = () => { const s = edCheck(); if (s) LG.Workshop.upload(s); };
   $("#ed-load").onchange = (e) => {
     const f = e.target.files[0]; if (!f) return;
     const r = new FileReader(); r.onload = () => { $("#ed-json").value = r.result; edCheck(); }; r.readAsText(f); e.target.value = "";
@@ -207,7 +207,7 @@
     $("#speed-toggle").textContent = UI.speed === 1 ? "⏩ 빠르게" : "▶ 보통 속도";
   };
   $("#speed-toggle").textContent = UI.speed === 1 ? "⏩ 빠르게" : "▶ 보통 속도";
-  $("#quit-game").onclick = () => { if (confirm("게임을 그만두고 메뉴로 갈까요?")) location.reload(); };
+  $("#quit-game").onclick = async () => { if (await LG.Platform.confirm("그만하기", "게임을 그만두고 메뉴로 갈까요?")) location.reload(); };
 
   menu();
 })();

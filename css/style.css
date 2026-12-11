@@ -183,3 +183,4 @@ kbd { background: #000; border: 1px solid var(--line); border-radius: 4px; paddi
 .timeline { font-size: 14px; line-height: 1.7; max-height: 260px; overflow: auto; padding-left: 20px; }
 .prow label { color: var(--muted); }
 .wsitem > .btn, .wsitem .row .btn { white-space: nowrap; }
+a.opt { text-decoration: none; justify-content: center; }

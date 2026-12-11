@@ -134,13 +134,7 @@
   function download(game, p) {
     const c = draw(game, p);
     const name = `인생카드_${S_safe(game.scenario.title)}_${S_safe(p.name)}.png`;
-    c.toBlob((blob) => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }, "image/png");
+    c.toBlob((blob) => LG.Platform.save(name, blob, "image/png"), "image/png");
   }
 
   function S_safe(s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 30); }

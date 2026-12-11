@@ -43,29 +43,27 @@
   };
 
   function downloadJSON(scenario) {
-    const blob = new Blob([JSON.stringify(scenario, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${scenario.id}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    return LG.Platform.save(`${scenario.id}.json`, JSON.stringify(scenario, null, 2), "application/json");
   }
 
-  /** 검증 통과 시 GitHub "새 파일" 페이지를 열어 PR 로 업로드 (무료) */
-  function upload(scenario) {
+  /** 검증 통과 시 GitHub "새 파일" 페이지 링크를 보여줘 PR 로 업로드 (무료) */
+  async function upload(scenario) {
     const { errors } = LG.Scenario.validate(scenario);
-    if (errors.length) { alert("업로드 전에 오류를 고쳐 주세요:\n\n" + errors.join("\n")); return false; }
+    if (errors.length) { await LG.Platform.alert("업로드 전에 고쳐 주세요", errors.join("\n")); return false; }
     const cfg = LG.config;
     const text = JSON.stringify(scenario, null, 2);
     const path = `${cfg.workshopDir}/${scenario.id}.json`;
-    const base = `https://github.com/${cfg.repo}/new/${cfg.branch}`;
-    downloadJSON(scenario);
-    if (text.length < 6000) {
-      window.open(`${base}?filename=${encodeURIComponent(path)}&value=${encodeURIComponent(text)}`, "_blank");
-    } else {
-      // URL 길이 제한 → 업로드 페이지에서 방금 받은 파일을 끌어다 놓기
-      window.open(`https://github.com/${cfg.repo}/upload/${cfg.branch}/${cfg.workshopDir}`, "_blank");
-    }
+    const short = text.length < 6000;
+    const url = short
+      ? `https://github.com/${cfg.repo}/new/${cfg.branch}?filename=${encodeURIComponent(path)}&value=${encodeURIComponent(text)}`
+      : `https://github.com/${cfg.repo}/upload/${cfg.branch}/${cfg.workshopDir}`;
+    if (!short) await downloadJSON(scenario);
+    await LG.Platform.openLink("워크샵에 업로드 (무료)",
+      (short
+        ? "아래 버튼으로 GitHub 를 열고 'Commit changes…' → 'Propose changes' → 'Create pull request' 를 누르세요."
+        : `시나리오가 커서 파일(${scenario.id}.json)로 저장했습니다. 아래 버튼으로 GitHub 업로드 페이지를 열고 그 파일을 끌어다 놓은 뒤 'Propose changes' 를 누르세요.`) +
+      "\n\n자동 검사(검증 + 시뮬레이션)를 통과해 병합되면 모두의 커뮤니티 목록에 올라갑니다. GitHub 계정이 필요합니다.",
+      url, "GitHub 열기 ↗");
     return true;
   }
 
