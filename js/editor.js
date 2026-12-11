@@ -170,6 +170,39 @@
     return field(label, wrap, help);
   }
 
+  /** 글자 입력 창 (브라우저 prompt 대신). 취소하면 null */
+  function askText(title, text, value, maxlength) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById("modal");
+      const prev = LG.UI.keyHandler;
+      const done = (v) => { modal.classList.remove("open"); LG.UI.keyHandler = prev; resolve(v); };
+      const input = h("input", { class: "ask-input", value, maxlength, enterkeyhint: "done" });
+      const form = h("form", { class: "modal-box", onsubmit: (e) => { e.preventDefault(); done(input.value); } },
+        h("h2", {}, title), h("p", { class: "modal-text" }, text), input,
+        h("div", { class: "options" }, h("button", { class: "opt primary", type: "submit" }, "확인"), h("button", { class: "opt", type: "button", onclick: () => done(null) }, "취소")));
+      modal.innerHTML = "";
+      modal.append(form);
+      modal.classList.add("open");
+      LG.UI.keyHandler = (e) => { if (e.key === "Escape") { done(null); return true; } return false; };
+      setTimeout(() => { input.focus(); input.select(); }, 50);
+    });
+  }
+
+  /** 칸 id 를 바꾸고 모든 참조(next, goto 효과)를 함께 고침 */
+  function renameTile(oldId, newId) {
+    const fixEffects = (list) => (list || []).forEach((ef) => {
+      if (ef.type === "goto" && ef.value === oldId) ef.value = newId;
+      if (ef.type === "random") (ef.options || []).forEach((o) => fixEffects(o.effects));
+    });
+    for (const t of E.s.board) {
+      if (t.id === oldId) t.id = newId;
+      t.next = t.next.map((n) => (n === oldId ? newId : n));
+      fixEffects(t.effects);
+    }
+    for (const ev of E.s.events) { fixEffects(ev.effects); (ev.choices || []).forEach((c) => fixEffects(c.effects)); }
+    for (const en of E.s.enemies) fixEffects(en.reward && en.reward.effects);
+  }
+
   /** 항목 카드: 접고 펼치기 + 복제/삭제/순서 */
   function itemCard(list, i, title, body, onDelete) {
     const it = list[i];
@@ -331,6 +364,8 @@
     const boardBox = h("div", { class: "board-wrap ed-board" });
     p.append(boardBox);
     LG.UI.renderBoard(boardBox, s);
+    const bh = boardBox.querySelector(".board");
+    if (bh) boardBox.style.height = Math.min(parseInt(bh.style.height, 10) + 4, window.innerWidth < 700 ? 260 : 340) + "px";
     boardBox.querySelectorAll(".tile").forEach((el) => {
       if (el.dataset.id === E.sel) el.classList.add("selected");
       el.addEventListener("click", () => { E.sel = el.dataset.id; E.render(); });
@@ -352,6 +387,10 @@
     };
 
     p.append(h("div", { class: "tile-acts" },
+      h("button", { class: "btn", onclick: async () => {
+        const v = await askText("칸 이름 바꾸기", `"${t.label || S_.TILE_TYPES[t.type]}" 칸의 새 이름`, t.label || "", 20);
+        if (v !== null) E.act(() => { t.label = v.trim(); });
+      } }, "✏ 이름 바꾸기"),
       h("button", { class: "btn primary", disabled: t.type === "end", onclick: () => E.act(() => {
         const nt = makeTile(t, 1, 0);
         nt.next = t.next.slice();
@@ -381,7 +420,8 @@
           if (v === "money" && t.value === undefined) t.value = 500;
           if (v === "branch") t.stop = true;
         }),
-        fText(t, "label", "칸 이름", "보드에 보이는 짧은 이름", true)),
+        field("칸 이름", h("input", { value: t.label || "", maxlength: 20, placeholder: S_.TILE_TYPES[t.type],
+          oninput: (e) => { t.label = e.target.value; E.changed(false); const el = boardBox.querySelector(`.tile[data-id="${CSS.escape(t.id)}"] .lbl`); if (el) el.textContent = t.label || S_.TILE_TYPES[t.type]; } }), "보드에 보이는 짧은 이름 (입력하는 대로 바뀌어요)")),
       fText(t, "text", "설명", "도착했을 때 기록에 나오는 글 (선택)"));
 
     if (t.type === "event") body.append(fSelect(t, "event", "이벤트", opts.events(), "이벤트 탭에서 만든 이벤트"));
@@ -400,6 +440,15 @@
     body.append(fCheck(t, "stop", "지나가지 못하고 반드시 멈춤"));
     body.append(h("details", { class: "adv" }, h("summary", {}, "도착 시 추가 효과"), effectsEditor(t.effects = t.effects || [])));
     if (hasXY) body.append(h("div", { class: "fgrid" }, fNum(t, "x", "가로 위치"), fNum(t, "y", "세로 위치")));
+    body.append(h("details", { class: "adv" }, h("summary", {}, `칸 id 바꾸기 (지금: ${t.id})`),
+      h("p", { class: "fhelp" }, "id 는 내부에서 칸을 구분하는 이름이에요. 바꾸면 이 칸으로 이어진 길과 '칸으로 이동' 효과도 자동으로 함께 바뀌어요."),
+      h("button", { class: "btn small", onclick: async () => {
+        const v = await askText("칸 id 바꾸기", "영어 소문자·숫자·-·_ 만 쓸 수 있어요", t.id, 40);
+        if (v === null || v === t.id) return;
+        if (!/^[a-z0-9][a-z0-9-_]*$/.test(v)) return LG.Platform.alert("쓸 수 없는 id", "영어 소문자·숫자·-·_ 만 쓸 수 있어요.");
+        if (s.board.some((o) => o.id === v)) return LG.Platform.alert("이미 있는 id", `"${v}" 칸이 이미 있어요.`);
+        E.act(() => { renameTile(t.id, v); E.sel = v; });
+      } }, "id 바꾸기")));
     p.append(body);
     p.append(h("div", { class: "row" },
       h("button", { class: "btn small", onclick: () => E.act(() => { for (const o of s.board) { delete o.x; delete o.y; } }) }, "자동 배치로 바꾸기"),

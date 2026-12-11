@@ -342,3 +342,4 @@ textarea.json { width: 100%; height: 60vh; font-family: "D2Coding", Consolas, mo
   .subrow > input:not(.w60):not(.w90) { flex: 1 1 0; }
   .subrow > select { flex-basis: 100%; }
 }
+.ask-input { width: 100%; min-height: 48px; font-size: 17px; margin-top: 4px; }
