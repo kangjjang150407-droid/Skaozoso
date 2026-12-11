@@ -23,7 +23,6 @@
   const TILE_ICON = { start: "🚩", blank: "·", event: "📜", random: "❓", combat: "⚔", payday: "💰", career: "💼", money: "🪙", branch: "🔀", end: "🏁" };
   const KIND_ICON = { attack: "⚔", guard: "🛡", evade: "💨" };
   const TYPE_NAME = { slash: "참격", pierce: "관통", blunt: "타격" };
-  const CELL = 92;
 
   const UI = {
     speed: Number(localStorage.getItem("lg.speed") || 1), // 1 보통, 0.4 빠름
@@ -45,6 +44,10 @@
     },
 
     /* ---------- 보드 ---------- */
+
+    /** 칸 크기: 휴대폰에서는 작게 */
+    cell() { return window.matchMedia("(max-width: 700px)").matches ? 66 : 92; },
+
 
     layout(scn) {
       const pos = {};
@@ -72,11 +75,12 @@
     },
 
     renderBoard(container, scn, players = []) {
+      const CELL = UI.cell();
       container.innerHTML = "";
       const pos = UI.layout(scn);
       const xs = Object.values(pos).map((p) => p.x), ys = Object.values(pos).map((p) => p.y);
       const w = (Math.max(...xs, 0) + 1) * CELL + 20, hgt = (Math.max(...ys, 0) + 1) * CELL + 20;
-      const wrap = h("div", { class: "board", style: `width:${w}px;height:${hgt}px` });
+      const wrap = h("div", { class: "board", style: `width:${w}px;height:${hgt}px;--tile:${CELL - 12}px` });
       const NS = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(NS, "svg");
       svg.setAttribute("width", w); svg.setAttribute("height", hgt); svg.classList.add("links");
@@ -326,7 +330,7 @@
             const pair = pairs.find(([a]) => a === d);
             const vs = pair ? pair[1] : null;
             panel.append(h("div", { class: `dierow ${di === active ? "active" : ""}`, onclick: () => { active = di; render(); } },
-              h("div", { class: "dieinfo" }, h("b", {}, `주사위 ${di + 1}`), ` ⚡속도 ${d.speed}`, h("br"), `대상: ${d.target ? d.target.name : "-"}`,
+              h("div", { class: "dieinfo" }, h("b", {}, `주사위 ${di + 1}`), ` ⚡속도 ${d.speed}`, h("span", { class: "dsep" }, " · "), `대상: ${d.target ? d.target.name : "-"}`,
                 vs ? h("div", { class: "clashinfo" }, `합 상대: ${vs.skill.name}${d.skill && d.skill.kind === "attack" && vs.skill.kind === "attack" ? ` · 승률 ${Math.round(clashOdds(me, d.skill, vs.owner, vs.skill) * 100)}%` : ""}`) : h("div", { class: "clashinfo muted" }, "일방 공격")),
               h("div", { class: "skillopts" }, d.options.map((id) => {
                 const sk = skills[id];

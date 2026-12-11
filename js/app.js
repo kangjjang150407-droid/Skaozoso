@@ -109,47 +109,17 @@
     r.readAsText(file);
   }
 
-  /* ---------- 에디터 ---------- */
-  let edTimer = null;
+  /* ---------- 에디터 (폼 방식: js/editor.js) ---------- */
   function editor(scenario) {
     UI.show("screen-editor");
-    const ta = $("#ed-json");
-    if (scenario) ta.value = JSON.stringify(scenario, null, 2);
-    else if (!ta.value) ta.value = localStorage.getItem("lg.editor.draft") || JSON.stringify(LG.Scenario.emptyScenario(), null, 2);
-    edCheck();
+    LG.Editor.open(scenario);
+    UI.keyHandler = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "z") { LG.Editor.undo(); return true; } return false; };
   }
 
-  function edParse() {
-    try { return JSON.parse($("#ed-json").value); } catch (e) { return { __error: e.message }; }
-  }
-
-  function edCheck() {
-    const s = edParse();
-    const out = $("#ed-status");
-    out.innerHTML = "";
-    localStorage.setItem("lg.editor.draft", $("#ed-json").value);
-    if (s.__error) { out.append(h("div", { class: "err" }, "JSON 문법 오류: " + s.__error)); return null; }
-    const { errors, warnings } = LG.Scenario.validate(s);
-    if (!errors.length) out.append(h("div", { class: "ok" }, `✔ 오류 없음 — 칸 ${s.board.length} · 이벤트 ${(s.events || []).length} · 적 ${(s.enemies || []).length} · 칭호 ${(s.titles || []).length}`));
-    errors.forEach((e) => out.append(h("div", { class: "err" }, "✖ " + e)));
-    warnings.forEach((w) => out.append(h("div", { class: "warn" }, "⚠ " + w)));
-    try { UI.renderBoard($("#ed-board"), LG.Scenario.normalize(s)); } catch (e) { /* 미리보기 실패 무시 */ }
-    return errors.length ? null : s;
-  }
-
-  function edInsert(kind) {
-    const s = edParse();
-    if (s.__error) return LG.Platform.alert("JSON 오류", "먼저 JSON 오류를 고쳐 주세요.");
-    const keyMap = { skill: "skills", career: "careers", enemy: "enemies", event: "events", tile: "board", ending: "endings", title: "titles" };
-    const key = keyMap[kind];
-    s[key] = s[key] || [];
-    const t = LG.Scenario.clone(LG.Scenario.TEMPLATES[kind]);
-    let n = 1; const baseId = t.id;
-    while (s[key].some((x) => x.id === t.id)) t.id = `${baseId}-${++n}`;
-    s[key].push(t);
-    $("#ed-json").value = JSON.stringify(s, null, 2);
-    edCheck();
-    UI.toast(`${key} 에 "${t.id}" 추가됨`);
+  async function edReady(action) {
+    const s = LG.Editor.status();
+    if (!s) { await LG.Platform.alert("오류가 있어요", `${action} 전에 화면 위쪽의 빨간 오류를 고쳐 주세요.`); return null; }
+    return s;
   }
 
   /* ---------- 칭호 ---------- */
@@ -189,17 +159,24 @@
     try { const s = await LG.Workshop.fetchScenario(url); LG.Workshop.install(s, "URL"); UI.toast(`"${s.title}" 가져오기 완료`); renderLocal(); }
     catch (e) { LG.Platform.alert("가져오기 실패", e.message); }
   };
-  $("#ed-json").oninput = () => { clearTimeout(edTimer); edTimer = setTimeout(edCheck, 400); };
-  document.querySelectorAll("[data-insert]").forEach((b) => (b.onclick = () => edInsert(b.dataset.insert)));
-  $("#ed-new").onclick = async () => { if (await LG.Platform.confirm("새로 만들기", "새 시나리오로 시작할까요? (현재 내용은 사라집니다)")) { $("#ed-json").value = JSON.stringify(LG.Scenario.emptyScenario(), null, 2); edCheck(); } };
-  $("#ed-format").onclick = () => { const s = edParse(); if (!s.__error) { $("#ed-json").value = JSON.stringify(s, null, 2); edCheck(); } };
-  $("#ed-save").onclick = () => { const s = edCheck(); if (s) { LG.Library.put(s, "내가 만듦"); UI.toast("내 라이브러리에 저장됨"); } };
-  $("#ed-test").onclick = () => { const s = edCheck(); if (s) UI.startGame(s, { name: "테스터", title: "제작자" }); };
-  $("#ed-export").onclick = () => { const s = edCheck(); if (s) LG.Workshop.downloadJSON(s); };
-  $("#ed-upload").onclick = () => { const s = edCheck(); if (s) LG.Workshop.upload(s); };
+  $("#ed-new").onclick = async () => {
+    const i = await UI.choose({ title: "새로 만들기", text: "어떻게 시작할까요? (지금 작업 중인 내용은 사라져요. 필요하면 먼저 저장하세요)",
+      options: [{ label: "기본 틀로 시작", hint: "칸 5개짜리 최소 시나리오" }, { label: "예제를 복사해서 시작", hint: "'회색 도시의 하루살이'를 고쳐서 만들기" }, { label: "취소" }] });
+    if (i === 0) LG.Editor.load(LG.Scenario.emptyScenario());
+    else if (i === 1) { const ex = LG.Scenario.clone((LG.BUILTIN_SCENARIOS || [])[0] || LG.Scenario.emptyScenario()); ex.id = "my-" + ex.id; ex.title += " (내 버전)"; ex.author = ""; LG.Editor.load(ex); }
+    else return;
+    LG.Editor.changed(true);
+  };
+  $("#ed-undo").onclick = () => LG.Editor.undo();
+  $("#ed-save").onclick = async () => { const s = await edReady("저장"); if (s) { LG.Library.put(s, "내가 만듦"); UI.toast("내 라이브러리에 저장됨"); } };
+  $("#ed-test").onclick = async () => { const s = await edReady("테스트"); if (s) UI.startGame(s, { name: "테스터", title: "제작자" }); };
+  $("#ed-export").onclick = async () => { const s = await edReady("내보내기"); if (s) LG.Workshop.downloadJSON(s); };
+  $("#ed-upload").onclick = async () => { const s = await edReady("업로드"); if (s) LG.Workshop.upload(s); };
   $("#ed-load").onchange = (e) => {
     const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader(); r.onload = () => { $("#ed-json").value = r.result; edCheck(); }; r.readAsText(f); e.target.value = "";
+    const r = new FileReader();
+    r.onload = () => { try { LG.Editor.load(JSON.parse(r.result)); LG.Editor.changed(true); } catch (err) { LG.Platform.alert("열 수 없어요", err.message); } };
+    r.readAsText(f); e.target.value = "";
   };
   $("#speed-toggle").onclick = () => {
     UI.speed = UI.speed === 1 ? 0.4 : 1;
